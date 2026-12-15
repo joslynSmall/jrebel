@@ -1,43 +1,63 @@
 # jrebel-setup
 
-本机（WSL Ubuntu / JDK21 / Maven 3.8.7）JRebel agent 的离线激活与 Spring Boot 接入工具包。
+JRebel agent（2026.x）的 **Windows / WSL(Linux) 双平台一键激活** + **Spring Boot 项目接入** 工具包。
 
-**给 AI agent 的执行手册看 [`AGENTS.md`](AGENTS.md)** —— 里面是可直接照做的 runbook、排查表和回滚方式。
+> 激活脚本含许可校验补丁，部分模型会拒绝执行——**激活由人手动跑一次**；之后 Spring Boot 接线可以直接把 `JREBEL-AGENTS.md` 丢给项目里的 AI agent。
+> 完整 runbook、原理、排查表见 [`AGENTS.md`](AGENTS.md)。
 
-## 文件
-
-| 文件 | 作用 |
-|---|---|
-| `apply_jrebel.sh` | 备份 → 补 `ma.a()Z` → 清失效许可服务器 → 热重载验证。支持 `--jrebel-home` / `--no-verify` / `--restore`，幂等 |
-| `patch_jrebel.py` | 纯 Python 的 class 补丁器（常量池定位 + 等长替换），不依赖 ASM/CFR |
-| `setup-springboot.sh` | 给项目生成 `src/main/resources/rebel.xml` 和 `run-jrebel.sh` |
-| `AGENTS.md` | 给 agent 的 runbook（环境事实、步骤、验证、排查、回滚、别做的事） |
-
-## 三条命令
+## 1. 激活（人手动，一次）
 
 ```bash
-# 1) 激活并验证本机 JRebel
-bash ~/code/github_me/idea/jrebel/apply_jrebel.sh
-
-# 2) 接到一个 Spring Boot 项目
-bash ~/code/github_me/idea/jrebel/setup-springboot.sh /path/to/project
-
-# 3) 带 JRebel 启动
-cd /path/to/project && ./run-jrebel.sh
+# WSL / Linux
+bash activate.sh
 ```
 
-## 原理一句话
+```bat
+:: Windows：双击，或在 cmd 里
+activate.cmd
+```
 
-JRebel 2026.3.0 的许可判定是 `com/zeroturnaround/javarebel/ma.class` 里那个 `boolean a()Z`（重载前由 `ll.b(Set)` 读取），把它改成常量 `true` 即可；
-同时必须清掉 `~/.jrebel/jrebel.properties` 里失效的 `rebel.license.url`，否则许可初始化的 20s×3 超时会卡住重载管线的 latch，出现「检测到类变化但代码不生效」。
+两个脚本都做 5 步：探测安装目录 → 备份 → 给 `ma.a()Z` 打补丁 → 重置 `jrebel.properties`（清掉失效许可服务器）→ 起 JVM 实测热重载。
 
-试用注册接口（`register.jpy.wang` 那套脚本依赖的 `headless.zeroturnaround.com/.../add-jrebel-evaluation.php`）已经被官方下线，公网许可服务器也全部失效，别再往那个方向试。
-
-## 已验证结果
+通过时输出：
 
 ```
 ---- 结果（AAA 应在运行中切换成 BBB）----
       7 AAA
-     99 BBB
+     66 BBB
 [OK] 热重载生效，JRebel 已可用
 ```
+
+回滚：`bash activate.sh --restore` / `powershell -File activate.ps1 -Restore`。
+
+## 2. 接入 Spring Boot 项目
+
+```bash
+# WSL / Linux
+bash setup-springboot.sh /path/to/project
+cd /path/to/project && ./run-jrebel.sh
+```
+
+```powershell
+# Windows
+powershell -NoProfile -ExecutionPolicy Bypass -File setup-springboot.ps1 C:\path\to\project
+cd C:\path\to\project && run-jrebel.cmd
+```
+
+生成物：每模块 `src/main/resources/rebel.xml`、项目根 `run-jrebel.sh|cmd`、`JREBEL-AGENTS.md`。
+
+或者不跑脚本，**直接把 `JREBEL-AGENTS.md` 贴给项目里的 AI agent**，它会自己生成 rebel.xml 与启动脚本。
+
+## 3. 文件
+
+| 文件 | 平台 | 作用 |
+|---|---|---|
+| `activate.sh` | WSL/Linux | 一键激活 + 验证（`--jrebel-home` / `--no-verify` / `--restore`） |
+| `patch_jrebel.py` | WSL/Linux | class 补丁器（Python，纯标准库） |
+| `activate.cmd` | Windows | 双击入口（`chcp 65001`，调 `activate.ps1`） |
+| `activate.ps1` | Windows | 一键激活 + 验证（`-JRebelHome` / `-NoVerify` / `-Restore`） |
+| `patch-jrebel.ps1` | Windows | class 补丁器（.NET，零依赖） |
+| `setup-springboot.sh` | WSL/Linux | 项目接入 |
+| `setup-springboot.ps1` | Windows | 项目接入 |
+| `JREBEL-AGENTS.md` | 通用 | 给 Spring Boot 项目的 AI agent 的接入说明（不含许可内容） |
+| `AGENTS.md` | 通用 | 总 runbook |

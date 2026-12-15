@@ -125,6 +125,15 @@ X
   echo "[+] 写入 $RUN"
 fi
 
+# ---- 把项目接入说明放进项目，供 AI agent 直接消费 ----
+DOC="$PROJ/JREBEL-AGENTS.md"
+if [ -f "$DOC" ] && [ "$FORCE" = 0 ]; then
+  echo "[=] JREBEL-AGENTS.md 已存在，跳过（--force 覆盖）"
+else
+  cp -f "$HERE/JREBEL-AGENTS.md" "$DOC"
+  echo "[+] 写入 $DOC（把这份丢给项目的 AI agent，它就能自己接好）"
+fi
+
 cat <<EOS
 
 用法：
@@ -135,4 +144,6 @@ IDEA 里跑：Run Configuration -> VM options 填
   $AGENT_ARG
 
 改了类以后不需要重启；改 pom / 加字段/改方法签名时 JRebel 会按需重载。
+
+想交给 AI agent 接线：把项目里的 JREBEL-AGENTS.md 直接贴在对话里即可。
 EOS
