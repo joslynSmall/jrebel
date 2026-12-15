@@ -61,3 +61,9 @@ cd C:\path\to\project && run-jrebel.cmd
 | `setup-springboot.ps1` | Windows | 项目接入 |
 | `JREBEL-AGENTS.md` | 通用 | 给 Spring Boot 项目的 AI agent 的接入说明（不含许可内容） |
 | `AGENTS.md` | 通用 | 总 runbook |
+
+## License
+
+[MIT](LICENSE) © 2026 joslynSmall
+
+本项目用于本地开发 / 研究。JRebel 是 Perforce Software 的商标，本仓库与 Perforce 无关；使用前请自行确认适用场景的合规要求，风险自担。
